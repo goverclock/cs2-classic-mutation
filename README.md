@@ -1,0 +1,42 @@
+# CS2 经典变异 · Dust II
+
+Windows 本地单机模组，基于 CounterStrikeSharp。默认由 1 名玩家和 11 名 BOT 在 Dust II 上进行变异对战。
+
+## 玩法
+
+- 开局随机分散，准备期 20 秒，随后随机产生两名母体。人类坚守 3 分钟获胜，全部感染则感染者获胜。
+- 感染后原地转化，感染源回满生命。感染者阵亡后 3 秒复活。
+- 人类伤害随感染人数增加，地图定时刷新补给箱。命中产生伤害飘字，累计造成 1000 点伤害触发“重创变异体”提示。
+- 准备期按 **B** 选购装备。聊天输入 `!guns` 打开额外主武器菜单，`!cleargear` 清除道具记忆并保留主副武器。
+
+## 首次安装
+
+1. 在 Windows x64 上安装 Steam、CS2 和 .NET 10 SDK。准备好 PowerShell、curl.exe 和 tar.exe。
+2. 将仓库放在与 CS2 相同的 NTFS 卷中，放在游戏安装目录之外。启动器会在 `local/game` 中创建独立服务器目录，用硬链接共享 VPK 资源。请勿编辑其中的 VPK。
+3. 在仓库根目录运行以下命令。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Setup.ps1
+```
+
+脚本下载 [Metamod:Source 2.0 build 1494](https://mms.alliedmods.net/mmsdrop/2.0/) 和 [CounterStrikeSharp 1.0.381 Windows 含运行时](https://github.com/roflmuffin/CounterStrikeSharp/releases/tag/v1.0.381)，核验 SHA-256 后解压至 `framework/` 并编译插件。离线构建时将对应压缩包以 `mm.zip`、`css.zip` 放在仓库根目录，在命令末尾加 `-Offline`。CS2 更新后可能需要调整依赖版本与校验值。
+
+默认从 `C:\Program Files (x86)\Steam` 查找游戏。其他安装位置可设置环境变量，也可在当前 PowerShell 窗口中指定后直接启动。
+
+```powershell
+$env:STEAM_DIR = 'C:\Program Files (x86)\Steam'
+$env:CS2_GAME_DIR = 'D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive\game'
+.\ServerOnly.cmd
+```
+
+## 开服与连接
+
+- **游戏已打开**　双击 `ServerOnly.cmd`，等待“服务器已启动”，点击“复制连接指令”。在 CS2 开发者控制台中粘贴整行命令并回车。点击“停止服务器”结束本地对局。
+- **游戏未打开**　登录 Steam 后双击 `Start.cmd`，自动启动服务器与游戏并连接。结束后关闭专用服务器控制台。
+- 仅用于本地练习。自动启动使用 `-insecure`，恢复正常在线游戏前请退出并从 Steam 重新启动 CS2。使用 UDP 27025 和每次启动随机生成的密码。不要转发连接指令或开放公网端口。
+
+## 开发
+
+修改 `Mutation/` 下的 C# 源码后执行 `dotnet build Mutation -c Release`，下次开服时启动器会复制新插件和 `mutation.cfg`。装备记忆保存在 `local/game/csgo/addons/counterstrikesharp/plugins/Mutation/local-loadout.json`。
+
+本仓库仅包含模组源码、配置及启动脚本。游戏资源由本机 Steam 安装提供。Git 使用白名单，新增目录或其他类型的文件时请同时检查 `.gitignore`。请勿在这个工作目录执行 `git clean -fdx`，以免删除被忽略的本地文件。

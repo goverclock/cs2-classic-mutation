@@ -1,0 +1,16 @@
+# This checkout also contains a private CS2 installation and reference media.
+# Only publish the plugin source and the launch/build files.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/Setup.ps1
+!/Play.ps1
+!/Start.cmd
+!/ServerOnly.cmd
+!/ServerOnly.ps1
+!/mutation.cfg
+!/Mutation/
+/Mutation/*
+!/Mutation/*.cs
+!/Mutation/Mutation.csproj
