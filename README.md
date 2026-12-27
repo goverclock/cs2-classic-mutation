@@ -9,6 +9,16 @@ Windows 本地单机模组，基于 CounterStrikeSharp。默认由 1 名玩家�
 - 人类伤害随感染人数增加，地图定时刷新补给箱。命中产生伤害飘字，累计造成 1000 点伤害触发“重创变异体”提示。
 - 准备期按 **B** 选购装备。聊天输入 `!guns` 打开额外主武器菜单，`!cleargear` 清除道具记忆并保留主副武器。
 
+## 变异体 BOT 追击
+
+感染者在地面停滞约 1 秒时，插件会检查附近的人类和落脚点，尝试前进、侧绕或跳上低台。Dust II 的 B 门木板高点有专门的窗口绕行路线。辅助移动只调整 BOT 速度，感染仍须通过近战判定。
+
+## 伤害与飘字
+
+- 人类打变异体时，普通武器基础为 1.3 倍，高爆、燃烧瓶与燃烧弹为 4 倍。每次成功感染再乘以当前团队加成（每人 +10%，上限 +100%；初始母体不计）。
+- AWP 未穿透的直击在上述计算后、命中部位和护甲结算前保底 210，不覆盖更高的团队加成。不回血、不升级时，满甲普通感染者（1800 血）两次头部加一次胸部或腹部即可击杀，顺序不限。高加成时可以更快；母体、精英及领主仍按自身血量结算。穿透命中保持原公式。
+- 手雷、燃烧瓶和燃烧弹仍有飘字，颜色和普通命中一样。只向投掷者显示，按实际掉血计数；同一目标从首跳起 0.45 秒内的火焰伤害合并，避免密集重叠。
+
 ## 首次安装
 
 1. 在 Windows x64 上安装 Steam、CS2 和 .NET 10 SDK。准备好 PowerShell、curl.exe 和 tar.exe。
@@ -40,3 +50,5 @@ $env:CS2_GAME_DIR = 'D:\SteamLibrary\steamapps\common\Counter-Strike Global Offe
 修改 `Mutation/` 下的 C# 源码后执行 `dotnet build Mutation -c Release`，下次开服时启动器会复制新插件和 `mutation.cfg`。装备记忆保存在 `local/game/csgo/addons/counterstrikesharp/plugins/Mutation/local-loadout.json`。
 
 本仓库仅包含模组源码、配置及启动脚本。游戏资源由本机 Steam 安装提供。Git 使用白名单，新增目录或其他类型的文件时请同时检查 `.gitignore`。请勿在这个工作目录执行 `git clean -fdx`，以免删除被忽略的本地文件。
+
+离线数值回归测试（.NET 10，不需启动游戏）：`dotnet run --project tests/DamageTests.csproj -c Release`。

@@ -8,7 +8,10 @@ using P = CounterStrikeSharp.API.Core.CCSPlayerController;
 public sealed partial class Mutation
 {
     sealed record NumberFx(CPointWorldText Text, int Owner, float Start, float X, float Y,
-        float Z, float DriftX, float DriftY, Color Tint);
+        float Z, float DriftX, float DriftY, Color Tint, float Duration, uint? BurnTarget)
+    {
+        public int Amount;
+    }
     readonly List<NumberFx> numbers = new();
     int numberSerial;
     bool firstFade;
@@ -76,10 +79,41 @@ public sealed partial class Mutation
             if (owner == -1 || numbers[i].Owner == owner) RemoveNumber(i);
     }
 
-    void FloatDamage(P viewer, P victim, int damage, bool head, bool lethal)
+    // player_hurt is the only emitter, including for HE, bottle impact and burn ticks.
+    void ShowHit(P viewer, P victim, EventPlayerHurt e, ThrowableImpact? impact)
+    {
+        var kind = MutationDamage.Throwable(e.Weapon);
+        int damage = impact?.HealthLoss(Server.TickCount, viewer.Slot, e.Health, kind, e.DmgHealth)
+            ?? e.DmgHealth;
+        if (damage <= 0) return;
+        FloatDamage(viewer, victim, damage, e.Hitgroup == 1, e.Health <= 0, kind);
+    }
+
+    // Merge ~0.2 s fire ticks into short sums. Don't extend the window on updates:
+    // sustained fires still produce distinct, rising numbers. Never mix viewers or pawns.
+    bool MergeBurn(int owner, uint target, int damage, float now)
+    {
+        for (int i = numbers.Count - 1; i >= 0; i--)
+        {
+            var fx = numbers[i];
+            if (now - fx.Start > 0.45f) break;
+            if (fx.Owner != owner || fx.BurnTarget != target || !fx.Text.IsValid) continue;
+            fx.Amount += damage;
+            fx.Text.MessageText = fx.Amount.ToString();
+            Utilities.SetStateChanged(fx.Text, "CPointWorldText", "m_messageText");
+            return true;
+        }
+        return false;
+    }
+
+    void FloatDamage(P viewer, P victim, int damage, bool head, bool lethal, ThrowableKind kind)
     {
         if (viewer.PlayerPawn.Value?.AbsOrigin is not {} eye ||
             victim.PlayerPawn.Value is not { IsValid: true } pawn || pawn.AbsOrigin is not {} pos) return;
+        float now = Server.CurrentTime;
+        bool grenade = kind != ThrowableKind.None;
+        uint? burnTarget = kind == ThrowableKind.Fire ? pawn.EntityHandle.Raw : null;
+        if (burnTarget is uint target && MergeBurn(viewer.Slot, target, damage, now)) return;
         float dx = pos.X-eye.X, dy = pos.Y-eye.Y;
         float distance = MathF.Max(1, MathF.Sqrt(dx*dx + dy*dy));
         float yaw = MathF.Atan2(dy, dx);
@@ -89,7 +123,8 @@ public sealed partial class Mutation
         float forward = Math.Min(20f, distance * 0.25f) / distance;
         float x = pos.X - dx * forward + sideX;
         float y = pos.Y - dy * forward + sideY;
-        float z = pos.Z + Math.Clamp(pawn.ViewOffset.Z, 44f, 85f) + (head ? 15 : 3);
+        // Lift area-hit labels above the 1.3x mutant model and the fire effects.
+        float z = pos.Z + Math.Clamp(pawn.ViewOffset.Z, 44f, 85f) + (grenade ? 34 : head ? 15 : 3);
         var tint = head ? Color.FromArgb(255, 93, 52) : Color.FromArgb(255, 233, 139);
         if (numbers.Count >= 36) RemoveNumber(0);
         var text = Utilities.CreateEntityByName<CPointWorldText>("point_worldtext");
@@ -97,7 +132,7 @@ public sealed partial class Mutation
         text.MessageText = damage.ToString();
         text.FontName = "Arial Black";
         text.FontSize = 64;
-        text.WorldUnitsPerPx = 1.4f * size * (head || lethal ? 1.35f : 1f) / 64f;
+        text.WorldUnitsPerPx = 1.4f * size * (grenade || head || lethal ? 1.35f : 1f) / 64f;
         text.Fullbright = true;
         text.Enabled = true;
         text.DrawBackground = false;
@@ -107,7 +142,8 @@ public sealed partial class Mutation
         text.ReorientMode = PointWorldTextReorientMode_t.POINT_WORLD_TEXT_REORIENT_AROUND_UP;
         text.Teleport(new Vector(x, y, z), new QAngle(0, yaw * 180f / MathF.PI + 90f, 90f), null);
         text.DispatchSpawn();
-        numbers.Add(new(text, viewer.Slot, Server.CurrentTime, x,y,z,sideX,sideY,tint));
+        numbers.Add(new(text, viewer.Slot, now, x, y, z, sideX, sideY, tint,
+            grenade ? 1.1f : 0.85f, burnTarget) { Amount = damage });
         if (numberSerial++ == 0)
             Logger.LogInformation("World damage: {Damage} on slot {Target}, label {Label}", damage, victim.Slot, text.MessageText);
     }
@@ -119,7 +155,7 @@ public sealed partial class Mutation
         for (int i = numbers.Count - 1; i >= 0; i--)
         {
             var fx = numbers[i];
-            float t = (now - fx.Start) / 0.85f;
+            float t = (now - fx.Start) / fx.Duration;
             if (t >= 1 || !fx.Text.IsValid) { RemoveNumber(i); continue; }
             float rise = t * (2 - t);
             fx.Text.Teleport(new Vector(fx.X + fx.DriftX * t, fx.Y + fx.DriftY * t,

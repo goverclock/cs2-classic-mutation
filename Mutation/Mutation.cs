@@ -9,7 +9,7 @@ using P = CounterStrikeSharp.API.Core.CCSPlayerController;
 public sealed partial class Mutation : BasePlugin
 {
     public override string ModuleName => "Dust II Classic Mutation";
-    public override string ModuleVersion => "0.3.21";
+    public override string ModuleVersion => "0.3.25";
     const string CtModel = "agents/models/ctm_sas/ctm_sas.vmdl";
     const string TModel = "agents/models/tm_phoenix/tm_phoenix.vmdl";
     const int PrepBots = 11;
@@ -41,6 +41,8 @@ public sealed partial class Mutation : BasePlugin
         public int Level = mother ? 1 : 0;
         public float HealAt = Server.CurrentTime + 5;
         public float RespawnAt;
+        public Pursuit? Chase;
+        public ThrowableImpact? Impact;
         public int Max => 1800 + Level * 1200;
     }
     readonly Dictionary<int, Mutant> infected = new();
@@ -288,12 +290,6 @@ public sealed partial class Mutation : BasePlugin
         Utilities.SetStateChanged(player, "CCSPlayerController", "m_pInGameMoneyServices");
     }
 
-    static float HumanDamageScale(string? source) => source switch
-    {
-        "inferno" or "molotov_projectile" or "incgrenade_projectile" or "hegrenade_projectile"
-            or "weapon_molotov" or "weapon_incgrenade" or "weapon_hegrenade" => 4f,
-        _ => 1.3f
-    };
     readonly HashSet<string> loggedDamage = new();
     HookResult BeforeDamage(CCSPlayerPawn victim, CTakeDamageInfo info)
     {
@@ -323,12 +319,17 @@ public sealed partial class Mutation : BasePlugin
             // Use the projectile or fire entity even after the thrower switches items.
             var cause = info.Inflictor.Value?.DesignerName;
             if (cause is null or "player") cause = info.Ability.Value?.DesignerName ?? "player";
-            float scale = HumanDamageScale(cause);
+            // Match this pre-hit HP sample to the same victim's player_hurt, not the
+            // thrower's current weapon. A newer hit always invalidates an old sample.
+            var kind = MutationDamage.Throwable(cause);
+            infected[to.Slot].Impact = kind == ThrowableKind.None ? null :
+                new ThrowableImpact(Server.TickCount, from.Slot, victim.Health, kind);
             float before = info.Damage;
-            info.Damage = before * scale * (1f + BonusPercent / 100f);
+            bool penetrated = cause == "weapon_awp" && info.NumObjectsPenetrated > 0;
+            info.Damage = MutationDamage.Apply(cause, before, BonusPercent, penetrated);
             if (loggedDamage.Add(cause))
-                Logger.LogInformation("Human damage {Cause}: {Before} x {Scale} (+{Bonus}%) = {After}",
-                    cause, before, scale, BonusPercent, info.Damage);
+                Logger.LogInformation("Human damage {Cause}: {Before} (team +{Bonus}%, penetration={Penetrated}) -> {After}",
+                    cause, before, BonusPercent, penetrated, info.Damage);
         }
         return HookResult.Continue;
     }
@@ -436,10 +437,12 @@ public sealed partial class Mutation : BasePlugin
         if (infected.TryGetValue(p.Slot,out var z))
         {
             z.HealAt = Server.CurrentTime + 5;
-            if (!a.IsBot && a.Team == CsTeam.CounterTerrorist && !infected.ContainsKey(a.Slot) && e.DmgHealth > 0)
+            var impact = z.Impact;
+            z.Impact = null;
+            if (!a.IsBot && a.Team == CsTeam.CounterTerrorist && !infected.ContainsKey(a.Slot))
             {
-                CountDamage(a, e.DmgHealth);
-                FloatDamage(a, p, e.DmgHealth, e.Hitgroup == 1, e.Health <= 0);
+                if (e.DmgHealth > 0) CountDamage(a, e.DmgHealth);
+                ShowHit(a, p, e, impact);
             }
             if (!infected.ContainsKey(a.Slot) && Alive(p))
             {
@@ -474,6 +477,7 @@ public sealed partial class Mutation : BasePlugin
         }
         if (mutant.RespawnAt == 0) return;
         mutant.RespawnAt = 0;
+        mutant.Chase = null;
         mutant.HealAt = now + 5;
         var pawn = player.PlayerPawn.Value!;
         RestoreVisibility(pawn);
@@ -677,6 +681,7 @@ public sealed partial class Mutation : BasePlugin
                 if (!infected.TryGetValue(p.Slot,out var z)) continue;
                 var pawn=p.PlayerPawn.Value!;
                 if (pawn.VelocityModifier < 1f) pawn.VelocityModifier = 1f;
+                if (p.IsBot && z.RespawnAt == 0) RecoverPursuit(p, z, alive, now);
                 if (pawn.WeaponServices?.ActiveWeapon.Value is {} item &&
                     !item.DesignerName.Contains("knife") && !item.DesignerName.Contains("bayonet"))
                 {

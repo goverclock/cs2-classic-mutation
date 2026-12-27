@@ -14,3 +14,7 @@
 /Mutation/*
 !/Mutation/*.cs
 !/Mutation/Mutation.csproj
+!/tests/
+/tests/*
+!/tests/DamageTests.cs
+!/tests/DamageTests.csproj
