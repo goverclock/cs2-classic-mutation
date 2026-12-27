@@ -4,9 +4,9 @@ Windows 本地单机模组，基于 CounterStrikeSharp。默认由 1 名玩家�
 
 ## 许可
 
-本项目原创内容采用 [MIT NC（No Cloud）自定义许可](LICENSE)。NC 指禁止在公有云、私有云或混合云上部署、运行本项目或其修改版，包括免费和收费的云游戏与云端开服。允许本机和非云服务器运行，也允许在 GitHub 等平台托管、备份和分发文件。复制或分发时须保留完整许可。具体以 `LICENSE` 为准。
+本项目原创内容采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，文本来自 [the-shop/mitnc v1.0](https://github.com/the-shop/mitnc/tree/v1.0)。许可排除 Anthropic, PBC 及第 2 条定义的相关方。其他使用者可以按许可条款使用、修改和分发本项目，分发时须保留许可声明及排除条款。
 
-该许可在[标准 MIT](https://opensource.org/license/mit) 的基础上增加了云端使用限制。第三方组件和游戏资源各自遵循原许可。[CounterStrikeSharp v1.0.381 的许可例外](https://github.com/roflmuffin/CounterStrikeSharp/blob/v1.0.381/LICENSE) 明确列出 MIT，未明确涵盖本自定义许可。对外分发依赖该框架的插件前，需核实许可兼容性或取得相应授权。
+第三方组件和游戏资源各自遵循原许可。[CounterStrikeSharp v1.0.381 的许可例外](https://github.com/roflmuffin/CounterStrikeSharp/blob/v1.0.381/LICENSE) 明确列出标准 MIT，未明确涵盖 MITNC-1.0。对外分发依赖该框架的插件前，需核实许可兼容性或取得相应授权。
 
 ## 玩法
 
