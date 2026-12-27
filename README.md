@@ -2,6 +2,12 @@
 
 Windows 本地单机模组，基于 CounterStrikeSharp。默认由 1 名玩家和 11 名 BOT 在 Dust II 上进行变异对战。
 
+## 许可
+
+本项目原创内容采用 [MIT NC（No Cloud）自定义许可](LICENSE)。NC 指禁止在公有云、私有云或混合云上部署、运行本项目或其修改版，包括免费和收费的云游戏与云端开服。允许本机和非云服务器运行，也允许在 GitHub 等平台托管、备份和分发文件。复制或分发时须保留完整许可。具体以 `LICENSE` 为准。
+
+该许可在[标准 MIT](https://opensource.org/license/mit) 的基础上增加了云端使用限制。第三方组件和游戏资源各自遵循原许可。[CounterStrikeSharp v1.0.381 的许可例外](https://github.com/roflmuffin/CounterStrikeSharp/blob/v1.0.381/LICENSE) 明确列出 MIT，未明确涵盖本自定义许可。对外分发依赖该框架的插件前，需核实许可兼容性或取得相应授权。
+
 ## 玩法
 
 - 开局随机分散，准备期 20 秒，随后随机产生两名母体。人类坚守 3 分钟获胜，全部感染则感染者获胜。

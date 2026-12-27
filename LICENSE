@@ -1,0 +1,43 @@
+MIT NC (No Cloud) License
+Project-specific license for CS2 Classic Mutation, version 1.0
+
+Copyright (c) 2026 goverclock
+
+Scope
+
+This license covers the original code, scripts, tests, configuration and
+documentation in this repository (the "Software") only to the extent that
+the copyright holder has the right to license them. Third-party software,
+game assets and dependencies remain subject to their own terms.
+
+Permission
+
+Subject to the conditions below, anyone who obtains a copy of the Software
+may use, copy, modify, merge, publish, distribute, sublicense and sell it,
+and may allow recipients to exercise the same rights, free of license fees.
+
+Conditions
+
+1. Keep this entire license, including the copyright notice and the No Cloud
+   condition, with all copies or substantial portions of the Software.
+   A sublicense may not remove or override these conditions.
+
+2. No Cloud. You may not deploy or run the Software or a modified version
+   on cloud computing infrastructure, or offer its functionality through a
+   cloud service, whether for payment or for free. This includes public,
+   private and hybrid cloud environments, cloud virtual machines, managed
+   containers, cloud gaming platforms and cloud-hosted game servers.
+
+   Running the Software on a local computer or a conventional non-cloud
+   server is permitted. Using an online repository or storage service to
+   store, review, back up, download or distribute files is permitted as
+   long as the Software is not deployed or run there.
+
+Disclaimer
+
+The Software is supplied as is. To the fullest extent permitted by law,
+the authors and copyright holders give no warranties, express or implied,
+including warranties of merchantability, fitness for a particular purpose
+or non-infringement. They accept no liability for claims, losses or damages
+arising from the Software, its use or other dealings in it, under contract,
+tort or any other legal theory.

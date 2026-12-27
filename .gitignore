@@ -4,6 +4,7 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/LICENSE
 !/Setup.ps1
 !/Play.ps1
 !/Start.cmd
